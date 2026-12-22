@@ -1,0 +1,73 @@
+name: Windows
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+    paths: ["windows/**", "android/e2e/server.py", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults: {run: {working-directory: windows, shell: pwsh}}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: {dotnet-version: 10.0.x}
+      - name: 檢查規則
+        run: dotnet run --project Tests
+      - name: 編譯成一個檔案
+        run: dotnet publish CursorTutor -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o out/app
+      - name: 做成安裝程式
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Select-Object -Last 3 }
+          & $iscc /Q installer.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-ChildItem out -Filter *.exe | Format-Table Name, Length
+      - uses: actions/upload-artifact@v5
+        with: {name: windows, path: windows/out/*.exe, retention-days: 7}
+
+  desktop:
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-2022]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - run: pip install -q pillow pywinauto
+      - uses: actions/download-artifact@v5
+        with: {name: windows, path: out}
+      - name: 在真的桌面上用一遍
+        shell: pwsh
+        env: {PYTHONUTF8: "1"}
+        run: |
+          python windows/e2e/run.py (Get-ChildItem out -Filter *.exe).FullName shots 2>&1 | Tee-Object -FilePath log.txt
+          $code = $LASTEXITCODE; Copy-Item log.txt shots; exit $code
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: {name: "desktop-${{ matrix.os }}", path: shots, retention-days: 7}
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: desktop
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: {name: windows, path: out}
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "游標助教 $GITHUB_REF_NAME（試用）" --notes-file CHANGELOG.md --prerelease || true
+          gh release upload "$GITHUB_REF_NAME" out/*.exe --clobber
