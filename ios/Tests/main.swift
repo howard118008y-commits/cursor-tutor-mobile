@@ -37,7 +37,7 @@ let gpt = try LLMFormat.ask(config(.gpt), history: [], question: "這是什麼",
 check("GPT 網址和鑰匙", gpt.url?.absoluteString == "https://api.openai.com/v1/chat/completions" && gpt.value(forHTTPHeaderField: "Authorization") == "Bearer key-123")
 check("GPT 內容", body(gpt)["max_completion_tokens"] != nil && String(decoding: gpt.httpBody ?? Data(), as: UTF8.self).contains("data:image/jpeg;base64,AQID"))
 let gemini = try LLMFormat.ask(config(.gemini), history: [], question: "?", shot: shot)
-check("Gemini 用一千格", body(gemini)["max_tokens"] != nil && String(describing: body(gemini)).contains("寬 1000"))
+check("Gemini 用一千格", body(gemini)["max_tokens"] != nil && String(decoding: gemini.httpBody ?? Data(), as: UTF8.self).contains("寬 1000"))
 check("沒有鑰匙的服務", try LLMFormat.ask(config(.custom, base: "http://192.168.0.2:11434/v1/", key: ""), history: [], question: "?", shot: nil).value(forHTTPHeaderField: "Authorization") == nil)
 
 check("讀 Claude 串流", try LLMFormat.text(in: #"data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"你"}}"#) == "你")
