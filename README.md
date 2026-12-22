@@ -28,7 +28,7 @@ iPhone 不准任何 App 浮在別的 App 上面，所以改成截圖。Android �
 
 **Windows**：到 [Releases](../../releases) 下載 `.exe`，點兩下安裝，不用系統管理員密碼。Windows 可能會跳出「Windows 已保護您的電腦」，因為還沒有買程式簽章：按「其他資訊」→「仍要執行」。用說的問要先到「設定 → 隱私權與安全性 → 語音」打開「線上語音辨識」。
 
-**Android**：到 [Releases](../../releases) 下載 `.apk`，在手機上點開安裝。
+**Android**：還在試用，還沒開放下載。可以用 Android Studio 打開 `android/` 自己裝。
 
 **iPhone**：還沒上架。有 Mac 的話，用 Xcode 打開 `ios/CursorTutor.xcodeproj`，選自己的帳號就能裝到自己的手機。「背面敲兩下」還沒在真的 iPhone 上試過。
 

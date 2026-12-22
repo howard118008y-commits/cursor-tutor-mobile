@@ -72,8 +72,10 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
         with: {name: android, path: out}
-      - env: {GH_TOKEN: "${{ github.token }}"}
+      - env: {GH_TOKEN: "${{ github.token }}", SIGNING_KEY: "${{ secrets.ANDROID_SIGNING_KEY }}"}
         run: |
+          # 沒有固定的簽章就不公開，不然大家以後每次更新都要重裝。
+          if [ -z "$SIGNING_KEY" ]; then echo "還沒有 Android 簽章，這次不放 Android 版"; exit 0; fi
           APK="cursor-tutor-${GITHUB_REF_NAME#v}-android.apk"
           mv out/outputs/apk/preview/app-preview.apk "$APK"
           TITLE="游標助教 $GITHUB_REF_NAME（試用）"
