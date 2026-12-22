@@ -1,0 +1,31 @@
+name: iOS
+on:
+  push:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: 檢查規則
+        run: swiftc -swift-version 5 ios/CursorTutor/Core/{Provider,Answer,Prompt,LLMFormat}.swift ios/Tests/main.swift -o /tmp/tests && /tmp/tests
+      - name: 編譯
+        run: |
+          set -o pipefail
+          for target in "Debug iphonesimulator" "Release iphoneos"; do
+            set -- $target
+            xcodebuild -project ios/CursorTutor.xcodeproj -target CursorTutor -configuration $1 -sdk $2 SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || { grep -E "error:|warning: .*(deprecated|unused)" build.log | sort -u | head -40; tail -20 build.log; exit 1; }
+            grep -E "warning:" build.log | sort -u | head -20 || true
+          done
+      - name: 在模擬 iPhone 上實際用一遍
+        run: bash ios/e2e/run.sh build/Debug-iphonesimulator/CursorTutor.app shots
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: {name: iphone, path: shots, retention-days: 7}
