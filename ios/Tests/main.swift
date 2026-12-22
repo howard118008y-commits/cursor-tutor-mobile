@@ -53,7 +53,7 @@ for bad in ["http://example.com/v1", "http://8.8.8.8", "ftp://192.168.1.5", "htt
     check("不能連 \(bad)", !LLMConfig.isSafeAddress(bad))
 }
 check("缺什麼就說什麼", config(.claude).problem == nil && config(.gpt, key: " ").problem == "請先貼上 GPT 的鑰匙" && config(.custom).problem == "請先填網址" && config(.openRouter, model: "").problem == "請先選一個模型")
-check("錯誤說成人話", LLMFormat.describe(code: 401, body: "{}").contains("鑰匙") && LLMFormat.describe(code: 429, body: #"{"error":{"code":"insufficient_quota"}}"#).contains("額度") && LLMFormat.describe(code: 404, body: "x").contains("換一個"))
+check("錯誤說成人話", LLMFormat.describe(code: 401, body: "{}").contains("鑰匙") && LLMFormat.describe(code: 429, body: #"{"error":{"code":"insufficient_quota"}}"#).contains("額度") && LLMFormat.describe(code: 404, body: "x").contains("換一個") && LLMFormat.describe(code: 400, body: #"[{"error":{"code":400,"message":"API key not valid. Please pass a valid API key."}}]"#).contains("鑰匙"))
 check("模型清單", LLMFormat.models(in: #"{"data":[{"id":"gpt-6.2-sol"},{"id":"gpt-image-2"},{"id":"text-embedding-3"}]}"#, provider: .gpt) == ["gpt-6.2-sol"] && LLMFormat.models(in: "oops", provider: .custom).isEmpty)
 
 print(failureCount == 0 ? "全部通過" : "有 \(failureCount) 項沒通過")

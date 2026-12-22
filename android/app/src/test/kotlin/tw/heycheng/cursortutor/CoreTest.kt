@@ -111,6 +111,8 @@ class CoreTest {
         assertTrue(LlmFormat.describe(429, """{"error":{"type":"rate_limit_error","message":"slow down"}}""").contains("太快"))
         assertTrue(LlmFormat.describe(404, "not json").contains("換一個"))
         assertTrue(LlmFormat.describe(529, "").contains("在忙"))
+        assertTrue(LlmFormat.describe(400, """[{"error":{"code":400,"message":"API key not valid. Please pass a valid API key."}}]""").contains("鑰匙不對"))
+        assertTrue(LlmFormat.describe(400, "[]").contains("沒有成功"))
     }
 
     @Test

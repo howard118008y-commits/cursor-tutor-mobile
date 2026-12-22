@@ -127,7 +127,8 @@ public static class LlmFormat
 
     private static JsonObject? Read(string text)
     {
-        try { return JsonNode.Parse(text) as JsonObject; }
+        // Gemini 會把錯誤包在一個清單裡。
+        try { return JsonNode.Parse(text) switch { JsonObject json => json, JsonArray { Count: > 0 } list => list[0] as JsonObject, _ => null }; }
         catch (JsonException) { return null; }
     }
 

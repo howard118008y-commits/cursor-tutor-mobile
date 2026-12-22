@@ -108,6 +108,8 @@ nonisolated enum LLMFormat {
     }
 
     private static func object(_ text: String) -> [String: Any]? {
-        (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any]
+        let json = try? JSONSerialization.jsonObject(with: Data(text.utf8))
+        // Gemini 會把錯誤包在一個清單裡。
+        return json as? [String: Any] ?? (json as? [[String: Any]])?.first
     }
 }

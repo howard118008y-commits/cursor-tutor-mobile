@@ -123,7 +123,8 @@ object LlmFormat {
     }
 
     private fun parse(text: String): JSONObject? = try {
-        JSONObject(text)
+        // Gemini 會把錯誤包在一個清單裡。
+        if (text.trimStart().startsWith("[")) JSONArray(text).optJSONObject(0) else JSONObject(text)
     } catch (_: JSONException) {
         null
     }
