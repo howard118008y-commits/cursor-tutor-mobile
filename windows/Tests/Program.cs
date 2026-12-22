@@ -109,5 +109,18 @@ Check("喊停馬上停", await Collect("slow", 700) == "點這裡。|喊停");
 Check("沒開的電腦會說", (await new LlmClient().Models(Config(Provider.Custom, "http://127.0.0.1:18499/v1")).ContinueWith(task => task.Exception?.InnerException?.Message)) == "連不上你填的網址，看一下那台電腦有沒有開。");
 server.Stop();
 
+// 連真的廠商，用一把假鑰匙。網址和錯誤說明都對，才會說「鑰匙不對」。不會花到錢。
+if (args.Contains("--live"))
+{
+    foreach (var provider in new[] { Provider.Claude, Provider.Gpt, Provider.Gemini, Provider.OpenRouter })
+    {
+        var reply = "";
+        var model = provider.DefaultModel.Length > 0 ? provider.DefaultModel : "openai/gpt-5";
+        try { await foreach (var piece in new LlmClient().Ask(new LlmConfig(provider, provider.BaseUrl, "not-a-real-key", model), [], "hi", null)) reply += piece; }
+        catch (LlmException error) { reply = error.Message; }
+        Check($"連得到真的 {provider.Title}（{reply}）", reply == "鑰匙不對或過期了，請重新貼一次。");
+    }
+}
+
 Console.WriteLine(failures == 0 ? "全部通過" : $"{failures} 項沒過");
 return failures;

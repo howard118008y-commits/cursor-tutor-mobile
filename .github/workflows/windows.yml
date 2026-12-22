@@ -21,6 +21,9 @@ jobs:
         with: {dotnet-version: 10.0.x}
       - name: 檢查規則
         run: dotnet run --project Tests
+      - name: 連得到四家真的廠商（對方偶爾會停機，不擋上線）
+        continue-on-error: true
+        run: dotnet run --project Tests -- --live
       - name: 編譯成一個檔案
         run: dotnet publish CursorTutor -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o out/app
       - name: 做成安裝程式
