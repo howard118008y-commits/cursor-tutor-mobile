@@ -76,7 +76,7 @@ jobs:
         run: |
           APK="cursor-tutor-${GITHUB_REF_NAME#v}-android.apk"
           mv out/outputs/apk/preview/app-preview.apk "$APK"
-          TITLE="游標助教手機版 $GITHUB_REF_NAME（試用）"
+          TITLE="游標助教 $GITHUB_REF_NAME（試用）"
           # 在網頁上按發佈時，版本已經建好了，只要補上安裝檔和說明。
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "$APK" --clobber
