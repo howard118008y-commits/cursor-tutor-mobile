@@ -5,7 +5,9 @@ plugins {
 
 android {
     namespace = "tw.heycheng.cursortutor"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "tw.heycheng.cursortutor"
