@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 可以連自己家裡電腦的 http。外面的網址一律要 https，由 LlmConfig.isSafeAddress 檢查。 -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
