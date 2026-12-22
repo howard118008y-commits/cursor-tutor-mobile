@@ -37,6 +37,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -75,7 +76,9 @@ fun HomeScreen(
     onStop: () -> Unit,
     onOpenPage: (String) -> Unit,
 ) {
-    var config by remember { mutableStateOf(settings.config()) }
+    var config by remember { mutableStateOf<LlmConfig?>(null) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { config = settings.config() }
     val isRunning by running.collectAsState()
     fun update(newConfig: LlmConfig) {
         config = newConfig
@@ -93,14 +96,20 @@ fun HomeScreen(
         ) {
             Column(Modifier.widthIn(max = 560.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Header()
-                ModelCard(
-                    config = config,
-                    onProvider = { settings.provider = it; config = settings.config(it) },
-                    onChange = ::update,
-                    onOpenPage = onOpenPage,
-                )
-                PermissionCard(permissions, onOverlay, onMicrophone)
-                StartSection(config, permissions, isRunning, onStart, onStop)
+                // 第一次要解開存好的鑰匙，會慢一點點。
+                config?.let { current ->
+                    ModelCard(
+                        config = current,
+                        onProvider = {
+                            settings.provider = it
+                            scope.launch { config = settings.config(it) }
+                        },
+                        onChange = ::update,
+                        onOpenPage = onOpenPage,
+                    )
+                    PermissionCard(permissions, onOverlay, onMicrophone)
+                    StartSection(current, permissions, isRunning, onStart, onStop)
+                }
                 SpeechCard(settings)
                 Privacy()
                 Spacer(Modifier.height(8.dp))

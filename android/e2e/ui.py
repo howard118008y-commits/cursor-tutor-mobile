@@ -18,7 +18,39 @@ def find(text, xml):
     return None
 
 
+
+
+def overlay(kind):
+    """浮動視窗不會出現在畫面結構裡，要從系統的視窗清單找。回傳左上角和大小。"""
+    dumped = subprocess.run(["adb", "shell", "dumpsys", "window", "windows"], capture_output=True, text=True, timeout=30).stdout
+    density = int(re.findall(r"\d+", subprocess.run(["adb", "shell", "wm", "density"], capture_output=True, text=True).stdout)[-1]) / 160
+    for block in dumped.split("Window #")[1:]:
+        if not re.search(r"Window\{\S+ \S+ tw\.heycheng\.cursortutor\}", block.split("\n")[0]):
+            continue
+        frame = re.search(r"\b(?:mFrame|frame)=\[(-?\d+),(-?\d+)]\[(-?\d+),(-?\d+)]", block)
+        if not frame:
+            continue
+        left, top, right, bottom = map(int, frame.groups())
+        is_bubble = abs((right - left) / density - 60) < 3 and abs((bottom - top) / density - 60) < 3
+        if kind == "bubble" and is_bubble or kind == "popup" and not is_bubble and (bottom - top) / density < 400 and right > left:
+            return left, top, right, bottom, density
+    return None
+
+
 action, text = sys.argv[1], sys.argv[2]
+if action in ("bubble", "hold", "popup"):
+    found = overlay("popup" if action == "popup" else "bubble")
+    if not found:
+        print("找不到浮動視窗", action)
+        sys.exit(1)
+    left, top, right, bottom, density = found
+    x, y = (left + right) // 2, (top + bottom) // 2
+    if action == "popup":  # 第幾個選項，從 1 開始
+        y = int(top + (6 + 48 * (int(text) - 0.5)) * density)
+    finger = ["swipe", str(x), str(y), str(x), str(y), "900"] if action == "hold" else ["tap", str(x), str(y)]
+    subprocess.run(["adb", "shell", "input", *finger])
+    print(action, text, x, y)
+    sys.exit()
 xml = dump()
 if action == "selected":
     nodes = [node for node in re.findall(r"<node [^>]*>", xml) if 'selected="true"' in node]

@@ -66,7 +66,7 @@ class TutorService : Service(), Overlay.Actions {
 
     override fun onCreate() {
         super.onCreate()
-        settings = Settings(this)
+        settings = Settings.of(this)
         ears = Ears(this)
         mouth = Mouth(this, ::onSentence)
     }

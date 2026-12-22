@@ -12,11 +12,12 @@ import tw.heycheng.cursortutor.overlay.TutorService
 class DebugReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         intent.getStringExtra("base")?.let { base ->
-            val settings = Settings(context)
+            val settings = Settings.of(context)
             settings.provider = Provider.CUSTOM
             settings.save(LlmConfig(Provider.CUSTOM, base, "test-key", "test-model"))
         }
         intent.getStringExtra("ask")?.let { question ->
+            if (!TutorService.isRunning.value) return
             context.startService(Intent(context, TutorService::class.java).setAction(TutorService.ACTION_ASK).putExtra(TutorService.EXTRA_QUESTION, question))
         }
     }

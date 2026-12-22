@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // 畫面是深色的，狀態列的字要用白的才看得到。
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
-        val settings = Settings(this)
+        val settings = Settings.of(this)
         setContent {
             TutorTheme {
                 HomeScreen(

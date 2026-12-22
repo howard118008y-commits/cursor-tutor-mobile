@@ -10,12 +10,15 @@ ui() { python3 "$HERE/ui.py" "$@"; }
 say() { adb shell am broadcast -n $APP/.DebugReceiver --es ask "$1" > /dev/null; }
 focus() { adb shell dumpsys window | grep -m1 mCurrentFocus; }
 alive() { adb shell pidof $APP > /dev/null && echo yes || echo no; }
+stuck() { adb shell "ls /data/anr 2> /dev/null" | grep -c anr_; }
 
 python3 "$HERE/server.py" "$OUT" & SERVER=$!
 trap 'kill $SERVER' EXIT
 adb root > /dev/null; sleep 3; adb wait-for-device
 adb shell "setprop persist.sys.locale zh-TW; stop; sleep 2; start"; sleep 5
-adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && adb shell pm path android > /dev/null 2>&1; do sleep 3; done; sleep 20
+adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && adb shell pm path android > /dev/null 2>&1; do sleep 3; done; sleep 45
+# 中文輸入法會把測試打的英文變成注音，先關掉。
+adb shell ime list -s | tr -d '\r' | while read -r ime; do adb shell ime disable "$ime" < /dev/null > /dev/null; done
 adb shell settings put system screen_off_timeout 1800000; adb shell input keyevent 82
 adb install -r "$APK"
 adb shell pm grant $APP android.permission.RECORD_AUDIO
@@ -45,15 +48,10 @@ ui tap "$TARGET"; sleep 2; shot 08_through
 check "圈底下的按鈕按得到" "$(ui selected "$TARGET" | tail -1)" yes
 sleep 14
 say "慢慢說"; sleep 3; shot 09_speaking
-SIZE=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${SIZE%x*}; H=${SIZE#*x}
-DENSITY=$(adb shell wm density | grep -oE '[0-9]+' | tail -1)
-BX=$((W - 42 * DENSITY / 160)); BY=$((H * 62 / 100 + 30 * DENSITY / 160))
-adb shell input tap $BX $BY; sleep 1; shot 10_stopped
-adb shell input tap $BX $BY; sleep 2; shot 11_listen; sleep 10; shot 12_after_listen
-adb shell input tap $BX $BY; sleep 1
-adb shell input swipe $BX $BY $BX $BY 900; sleep 1; shot 13_menu
-adb shell input tap $((BX - 170 * DENSITY / 160)) $((BY - 48 * DENSITY / 160)); # 選單第一個：打字問
- sleep 2; shot 14_ask
+ui bubble 停止; sleep 1; shot 10_stopped
+ui bubble 開始聽; sleep 2; shot 11_listen; sleep 10; shot 12_after_listen
+ui hold 選單; sleep 1; shot 13_menu
+ui popup 1; sleep 2; shot 14_ask
 adb shell input text hello; adb shell input keyevent 66; sleep 5; shot 15_typed; sleep 14
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4
 say "慢慢橫的"; sleep 4; shot 16_landscape; adb shell settings put system user_rotation 0; sleep 4; shot 17_back
@@ -71,11 +69,12 @@ if [ -n "$PREVIEW" ]; then
   adb shell input swipe 500 1800 500 700 300; sleep 1; ui tap 開始; sleep 4
   check "試用版能開始" "$(adb shell dumpsys activity services $APP | grep -c 'isForeground=true')" 1
   adb shell am start -W -a android.intent.action.SHOW_ALARMS > /dev/null; sleep 3
-  adb shell input swipe $BX $BY $BX $BY 900; sleep 1; adb shell input tap $((BX - 170 * DENSITY / 160)) $((BY - 48 * DENSITY / 160)); sleep 2
+  ui hold 選單; sleep 1; ui popup 1; sleep 2
   adb shell input text preview; adb shell input keyevent 66; sleep 5; shot 20_preview_answer
   check "試用版能問" "$(grep -c preview "$OUT/server.txt")" 1
 fi
 cat "$OUT/server.txt"
 adb logcat -d -b crash | tail -60 > "$OUT/crash.txt"; check "沒有當掉" "$(grep -c $APP "$OUT/crash.txt")" 0
+check "沒有卡住" "$(stuck)" 0; adb shell "cat /data/anr/anr_* 2> /dev/null | head -400" > "$OUT/anr.txt"
 adb logcat -d | grep -E "cursortutor|AndroidRuntime" | tail -200 > "$OUT/logcat.txt"
 echo "失敗 $failures 項"; exit $failures
