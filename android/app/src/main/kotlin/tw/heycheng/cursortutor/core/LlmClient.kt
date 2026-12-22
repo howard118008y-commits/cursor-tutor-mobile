@@ -25,7 +25,7 @@ class LlmClient {
                 }
             }
         } catch (error: IOException) {
-            throw LlmException("連不上 ${config.provider.title}，請看一下網路。")
+            throw LlmException(config.offlineMessage)
         } finally {
             connection.disconnect()
         }
@@ -43,7 +43,7 @@ class LlmClient {
                 connection.disconnect()
             }
         } catch (error: IOException) {
-            throw LlmException("連不上 ${config.provider.title}，請看一下網路。")
+            throw LlmException(config.offlineMessage)
         }
     }
 

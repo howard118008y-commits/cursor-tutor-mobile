@@ -20,6 +20,10 @@ def find(text, xml):
 
 action, text = sys.argv[1], sys.argv[2]
 xml = dump()
+if action == "selected":
+    nodes = [node for node in re.findall(r"<node [^>]*>", xml) if 'selected="true"' in node]
+    print("yes" if any(option in node for option in text.split("|") for node in nodes) else "no")
+    sys.exit()
 box = next((found for found in (find(option, xml) for option in text.split("|")) if found), None)
 if not box:
     print("找不到", text, re.findall(r'text="([^"]+)"', xml)[:30])

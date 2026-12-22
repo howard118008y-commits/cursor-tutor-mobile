@@ -63,7 +63,8 @@ private struct MarkView: View {
     }
 
     private var label: some View {
-        let area = mark.area(in: size)
+        // 箭頭的字寫在起點，才不會跟它指的那個圈疊在一起。
+        let area = if case .arrow(let from, _, _) = mark { CGRect(origin: from.scaled(to: size), size: .zero) } else { mark.area(in: size) }
         let isBelow = area.maxY + 34 < size.height
         // 估一下字的寬度，靠邊時往內移，才不會被切掉。
         let halfWidth = Double(mark.label.count) * 7 + 14

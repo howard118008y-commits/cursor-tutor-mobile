@@ -77,7 +77,11 @@ class MarksView(context: Context) : View(context) {
         labelText.alpha = alpha
         // 先畫線、再畫字，字才不會被別的圈壓住。
         val targets = marks.map { draw(canvas, it) }
-        marks.zip(targets).forEach { (mark, target) -> label(canvas, mark.label, target) }
+        marks.zip(targets).forEach { (mark, target) ->
+            // 箭頭的字寫在起點，才不會跟它指的那個圈疊在一起。
+            val place = if (mark is Mark.Arrow) RectF(mark.fromX * width, mark.fromY * height, mark.fromX * width, mark.fromY * height) else target
+            label(canvas, mark.label, place)
+        }
 
         val tip = targets.first()
         val radius = 13f * density

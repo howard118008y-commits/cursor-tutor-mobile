@@ -17,7 +17,7 @@ xcrun simctl status_bar "$PHONE" override --time 9:41 --batteryLevel 80
 shot() { xcrun simctl io "$PHONE" screenshot "$OUT/$1.png" > /dev/null 2>&1; }
 go() { xcrun simctl terminate "$PHONE" $ID > /dev/null 2>&1; env "$@" xcrun simctl launch "$PHONE" $ID > /dev/null; }
 
-echo '[0.05, 0.42, 0.9, 0.06]' > "$OUT/target.json"
+echo '[0.06, 0.445, 0.88, 0.045]' > "$OUT/target.json"
 python3 "$HERE/../../android/e2e/server.py" "$OUT" & SERVER=$!; trap 'kill $SERVER' EXIT
 xcrun simctl install "$PHONE" "$APP"
 xcrun simctl privacy "$PHONE" grant microphone $ID
@@ -28,7 +28,7 @@ xcrun simctl launch "$PHONE" com.apple.Preferences > /dev/null; sleep 5; shot qu
 xcrun simctl terminate "$PHONE" com.apple.Preferences
 IMAGE="$PWD/$OUT/question.png"
 go SIMCTL_CHILD_TUTOR_BASE=http://127.0.0.1:8000/v1 SIMCTL_CHILD_TUTOR_IMAGE="$IMAGE"; sleep 3; shot 03_picture
-go SIMCTL_CHILD_TUTOR_BASE=http://127.0.0.1:8000/v1 SIMCTL_CHILD_TUTOR_IMAGE="$IMAGE" SIMCTL_CHILD_TUTOR_ASK=電池在哪裡; sleep 3; shot 04_answer; sleep 8; shot 05_done
+go SIMCTL_CHILD_TUTOR_BASE=http://127.0.0.1:8000/v1 SIMCTL_CHILD_TUTOR_IMAGE="$IMAGE" SIMCTL_CHILD_TUTOR_ASK=一般在哪裡; sleep 3; shot 04_answer; sleep 8; shot 05_done
 check "有收到截圖" "$(grep -c '圖 1 張' "$OUT/server.txt")" 1
 go SIMCTL_CHILD_TUTOR_BASE=http://127.0.0.1:9/v1 SIMCTL_CHILD_TUTOR_IMAGE="$IMAGE" SIMCTL_CHILD_TUTOR_ASK=連不上; sleep 5; shot 06_error
 check "還活著" "$(xcrun simctl spawn "$PHONE" launchctl list | grep -c $ID)" 1

@@ -26,6 +26,9 @@ enum class Provider(
 data class LlmConfig(val provider: Provider, val baseUrl: String, val key: String, val model: String) {
     val endpoint: String get() = baseUrl.trim().trimEnd('/')
 
+    val offlineMessage: String
+        get() = if (provider == Provider.CUSTOM) "連不上你填的網址，看一下那台電腦有沒有開。" else "連不上 ${provider.title}，看一下網路。"
+
     /** 還缺什麼。都好了就是 null。 */
     val problem: String?
         get() = when {

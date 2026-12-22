@@ -16,8 +16,8 @@ def answer(question, width, height):
     x, y, w, h = json.load(open(os.path.join(OUT, "target.json")))  # 手機上的實際位置，換算成圖上的位置
     left, top, wide, high = x * width, y * height, w * width, h * height
     return (
-        f"點這一排，裡面就能看電池。[CIRCLE:{left:.0f},{top:.0f},{wide:.0f},{high:.0f}:點這裡]"
-        f"[ARROW:{width * .5:.0f},{height * .85:.0f},{width * .5:.0f},{top + high + 20:.0f}:往上看][NEXT:怎麼省電|看用了多少]"
+        f"點這裡，就能設定計時器。[CIRCLE:{left:.0f},{top:.0f},{wide:.0f},{high:.0f}:點這裡]"
+        f"[ARROW:{width * .5:.0f},{height * .5:.0f},{left + wide / 2:.0f},{top - 12:.0f}:往下看][NEXT:怎麼倒數三分鐘|換鈴聲]"
     )
 
 
