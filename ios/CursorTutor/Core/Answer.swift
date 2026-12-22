@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// 畫在截圖上的記號。位置都是 0 到 1，代表佔整張圖的比例。

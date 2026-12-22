@@ -1,4 +1,5 @@
 // 上線前的自動檢查。只測規則，不需要打開 App。
+import CoreGraphics
 import Foundation
 
 var failureCount = 0

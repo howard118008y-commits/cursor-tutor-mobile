@@ -28,10 +28,12 @@ class ScreenGrabber(private val context: Context, private val projection: MediaP
     private val handler = Handler(thread.looper)
     private var size = screenSize()
     private var reader = newReader(size)
-    private val display: VirtualDisplay = projection.createVirtualDisplay(
-        "cursor-tutor", size.x, size.y, context.resources.configuration.densityDpi,
-        DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, null, null, handler,
-    )
+    private val display: VirtualDisplay = checkNotNull(
+        projection.createVirtualDisplay(
+            "cursor-tutor", size.x, size.y, context.resources.configuration.densityDpi,
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, null, null, handler,
+        ),
+    ) { "系統不給看螢幕" }
 
     /** 整個螢幕的大小，包括上下的系統列。 */
     fun screenSize(): Point {
