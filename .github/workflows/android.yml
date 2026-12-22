@@ -55,7 +55,7 @@ jobs:
           profile: pixel_6
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash android/e2e/run.sh out/apk/debug/app-debug.apk shots
+          script: bash android/e2e/run.sh out/outputs/apk/debug/app-debug.apk shots
       - uses: actions/upload-artifact@v5
         if: always()
         with: {name: "phone-${{ matrix.api }}", path: shots, retention-days: 7}
