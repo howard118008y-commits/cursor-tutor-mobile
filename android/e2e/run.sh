@@ -10,12 +10,13 @@ ui() { python3 "$HERE/ui.py" "$@"; }
 say() { adb shell am broadcast -n $APP/.DebugReceiver --es ask "$1" > /dev/null; }
 focus() { adb shell dumpsys window | grep -m1 mCurrentFocus; }
 alive() { adb shell pidof $APP > /dev/null && echo yes || echo no; }
-stuck() { adb shell "ls /data/anr 2> /dev/null" | grep -c anr_; }
+# 只算我們自己卡住的，模擬手機的桌面有時候自己會卡。
+stuck() { adb shell "grep -l 'Cmd line: $APP' /data/anr/anr_* 2> /dev/null" | grep -c anr_; }
 
 python3 "$HERE/server.py" "$OUT" & SERVER=$!
 trap 'kill $SERVER' EXIT
 # 測試機用英文，不然注音輸入法會把測試打的英文變成注音。
-adb root > /dev/null; sleep 3; adb wait-for-device; sleep 20
+adb root > /dev/null; sleep 3; adb wait-for-device; adb shell settings put global hide_error_dialogs 1; sleep 30
 adb shell settings put system screen_off_timeout 1800000; adb shell input keyevent 82
 adb install -r "$APK"
 adb shell pm grant $APP android.permission.RECORD_AUDIO

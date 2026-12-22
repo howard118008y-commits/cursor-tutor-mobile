@@ -11,6 +11,7 @@ import android.os.Build
 import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -238,7 +239,12 @@ class Overlay(private val context: Context, private val actions: Actions) {
             closePopup()
             actions.onType(question)
         }
-        field.setOnEditorActionListener { _, action, _ -> (action == EditorInfo.IME_ACTION_SEND).also { if (it) send() } }
+        // 螢幕鍵盤的送出鍵，和外接鍵盤的 Enter。
+        field.setOnEditorActionListener { _, action, event ->
+            val isEnterKey = event?.keyCode == KeyEvent.KEYCODE_ENTER || event?.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+            if (action == EditorInfo.IME_ACTION_SEND || isEnterKey && event?.action == KeyEvent.ACTION_DOWN) send()
+            action == EditorInfo.IME_ACTION_SEND || isEnterKey
+        }
         column.addView(field, LinearLayout.LayoutParams(dp(300), ViewGroup.LayoutParams.WRAP_CONTENT))
         column.addView(button("送出", ::send))
         field.requestFocus()
