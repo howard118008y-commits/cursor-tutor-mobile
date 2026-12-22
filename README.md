@@ -28,7 +28,7 @@ iPhone 不准任何 App 浮在別的 App 上面，所以改成截圖。Android �
 
 **Android**：到 [Releases](../../releases) 下載 `.apk`，在手機上點開安裝。
 
-**iPhone**：還沒上架。有 Mac 的話，用 Xcode 打開 `ios/CursorTutor.xcodeproj`，選自己的帳號就能裝到自己的手機。
+**iPhone**：還沒上架。有 Mac 的話，用 Xcode 打開 `ios/CursorTutor.xcodeproj`，選自己的帳號就能裝到自己的手機。「背面敲兩下」還沒在真的 iPhone 上試過。
 
 ## 開發
 
