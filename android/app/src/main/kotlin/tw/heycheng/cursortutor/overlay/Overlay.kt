@@ -61,9 +61,8 @@ class Overlay(private val context: Context, private val actions: Actions) {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         canvasLayer.addView(marksView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        val captionLayout = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL)
-        captionLayout.setMargins(dp(16), dp(52), dp(16), 0)
-        canvasLayer.addView(caption, captionLayout)
+        canvasLayer.addView(caption)
+        placeCaption(isAtTop = true)
         setUpBubble()
         windows.addView(bubble, bubbleParams)
     }
@@ -76,7 +75,21 @@ class Overlay(private val context: Context, private val actions: Actions) {
         refreshCanvas()
     }
 
+    /** 平常在最上面；要圈的東西也在上面時，字幕讓到下面去。 */
+    private fun placeCaption(isAtTop: Boolean) {
+        val side = if (isAtTop) Gravity.TOP else Gravity.BOTTOM
+        caption.layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, side or Gravity.CENTER_HORIZONTAL).apply {
+            setMargins(dp(16), dp(52), dp(16), dp(96))
+        }
+    }
+
+    private fun Mark.isNearTop(): Boolean = when (this) {
+        is Mark.Region -> top < CAPTION_AREA
+        is Mark.Arrow -> toY < CAPTION_AREA
+    }
+
     fun setMarks(marks: List<Mark>) {
+        placeCaption(isAtTop = marks.none { it.isNearTop() })
         if (marks.isEmpty()) marksView.clear() else marksView.show(marks, bubbleCenter())
         marksView.visibility = if (marks.isEmpty()) View.GONE else View.VISIBLE
         refreshCanvas()
@@ -310,5 +323,8 @@ class Overlay(private val context: Context, private val actions: Actions) {
 
     private companion object {
         const val BUBBLE = 60
+
+        /** 字幕大概佔畫面最上面這麼多。 */
+        const val CAPTION_AREA = 0.18f
     }
 }

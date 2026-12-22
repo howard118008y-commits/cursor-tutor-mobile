@@ -1,7 +1,7 @@
 #!/bin/bash
 # 在模擬手機上把主要功能用一遍，每一步都拍照。
 set -u
-APK=$1; OUT=$2; HERE=$(dirname "$0"); APP=tw.heycheng.cursortutor
+APK=$1; OUT=$2; PREVIEW=${3:-}; HERE=$(dirname "$0"); APP=tw.heycheng.cursortutor
 mkdir -p "$OUT"; exec > >(tee "$OUT/log.txt") 2>&1
 failures=0
 check() { if [ "$2" = "$3" ]; then echo "PASS $1"; else echo "FAIL $1：應該是「$3」，實際是「$2」"; failures=$((failures + 1)); fi; }
@@ -61,6 +61,20 @@ check "打字也能問" "$(grep -c hello "$OUT/server.txt")" 1
 check "還活著" "$(alive)" yes
 adb shell am start -W -n $APP/.ui.MainActivity > /dev/null; sleep 2; adb shell input swipe 500 1800 500 700 300; adb shell input swipe 500 1800 500 700 300; sleep 1; ui tap 結束; sleep 3; shot 18_ended
 check "結束後服務停了" "$(adb shell dumpsys activity services $APP | grep -c 'isForeground=true')" 0
+if [ -n "$PREVIEW" ]; then
+  # 給別人用的版本有把程式縮小，確認縮小後還是正常。
+  adb uninstall $APP > /dev/null; adb install "$PREVIEW"
+  adb shell appops set $APP SYSTEM_ALERT_WINDOW allow; adb shell appops set $APP PROJECT_MEDIA allow; adb shell pm grant $APP android.permission.RECORD_AUDIO
+  adb shell am start -W -n $APP/.ui.MainActivity > /dev/null; sleep 4; ui tap 其他; sleep 1
+  ui tap 網址; adb shell input text http://10.0.2.2:8000/v1; adb shell input keyevent 61; sleep 1; ui tap 測試; sleep 3; shot 19_preview
+  adb shell input keyevent 4; sleep 1; ui tap 模型; adb shell input text test-model; adb shell input keyevent 4; sleep 1
+  adb shell input swipe 500 1800 500 700 300; sleep 1; ui tap 開始; sleep 4
+  check "試用版能開始" "$(adb shell dumpsys activity services $APP | grep -c 'isForeground=true')" 1
+  adb shell am start -W -a android.intent.action.SHOW_ALARMS > /dev/null; sleep 3
+  adb shell input swipe $BX $BY $BX $BY 900; sleep 1; adb shell input tap $((BX - 170 * DENSITY / 160)) $((BY - 48 * DENSITY / 160)); sleep 2
+  adb shell input text preview; adb shell input keyevent 66; sleep 5; shot 20_preview_answer
+  check "試用版能問" "$(grep -c preview "$OUT/server.txt")" 1
+fi
 cat "$OUT/server.txt"
 adb logcat -d -b crash | tail -60 > "$OUT/crash.txt"; check "沒有當掉" "$(grep -c $APP "$OUT/crash.txt")" 0
 adb logcat -d | grep -E "cursortutor|AndroidRuntime" | tail -200 > "$OUT/logcat.txt"

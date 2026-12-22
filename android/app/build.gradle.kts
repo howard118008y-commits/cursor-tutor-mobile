@@ -23,6 +23,13 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
+        // 給別人試用的版本：跟正式版一樣，只是還沒有固定的簽章，所以換版本時要先移除再裝。
+        create("preview") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            signingConfig = signingConfigs.getByName("debug")
+            versionNameSuffix = "-preview"
+        }
     }
 
     compileOptions {
