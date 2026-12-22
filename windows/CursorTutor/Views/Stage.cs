@@ -14,6 +14,7 @@ internal sealed class Stage
     private readonly ChoicesWindow choices = new();
     private Display display = Display.UnderCursor();
     private bool captionAtBottom;
+    private string? words;
 
     /// <summary>接下來都畫在這個螢幕。</summary>
     public void Use(Display newDisplay)
@@ -26,8 +27,9 @@ internal sealed class Stage
 
     public void SetCaption(string? text)
     {
-        if (string.IsNullOrWhiteSpace(text)) caption.Hide();
-        else caption.Say(text.Length > 200 ? text[..200] + "…" : text, display, captionAtBottom);
+        words = string.IsNullOrWhiteSpace(text) ? null : text.Length > 200 ? text[..200] + "…" : text;
+        if (words is null) caption.Hide();
+        else caption.Say(words, display, captionAtBottom);
     }
 
     public void ShowMarks(IReadOnlyList<Mark> list)
@@ -40,6 +42,7 @@ internal sealed class Stage
             Arrow arrow => Math.Min(arrow.FromY, arrow.ToY) < .16,
             _ => false,
         });
+        if (words is not null) caption.Say(words, display, captionAtBottom);
         marks.Show(list, display);
         var screen = new Size(display.Bounds.Width / display.Scale, display.Bounds.Height / display.Scale);
         buddy.FlyTo(list[0] is Region first ? MarksWindow.AreaOf(first, screen) : new Rect(((Arrow)list[0]).ToX * screen.Width, ((Arrow)list[0]).ToY * screen.Height, 0, 0));
@@ -54,7 +57,7 @@ internal sealed class Stage
     public void Clear()
     {
         marks.Hide();
-        caption.Hide();
+        SetCaption(null);
         choices.Hide();
         buddy.Rest();
     }

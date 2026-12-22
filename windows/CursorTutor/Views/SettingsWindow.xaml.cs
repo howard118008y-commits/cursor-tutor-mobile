@@ -26,6 +26,8 @@ public partial class SettingsWindow : Window
     public SettingsWindow(Settings settings)
     {
         InitializeComponent();
+        // 小螢幕、顯示比例放大的筆電，視窗不要比螢幕還高。
+        Height = Math.Min(Height, SystemParameters.WorkArea.Height - 16);
         this.settings = settings;
         provider = settings.Provider;
         foreach (var item in Provider.All)
@@ -61,6 +63,12 @@ public partial class SettingsWindow : Window
         Rate.ValueChanged += (_, _) => { settings.SpeechRate = Rate.Value; ShowRate(); };
         Startup.IsChecked = Settings.OpensAtStartup;
         Startup.Click += (_, _) => Settings.OpensAtStartup = Startup.IsChecked == true;
+    }
+
+    protected override void OnSourceInitialized(EventArgs details)
+    {
+        base.OnSourceInitialized(details);
+        Native.UseDarkTitleBar(new System.Windows.Interop.WindowInteropHelper(this).Handle);
     }
 
     protected override void OnClosing(System.ComponentModel.CancelEventArgs details)

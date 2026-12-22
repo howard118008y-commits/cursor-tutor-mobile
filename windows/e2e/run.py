@@ -6,12 +6,14 @@ import pathlib
 import subprocess
 import sys
 import time
+import warnings
 import winreg
 from ctypes import wintypes
 
 from PIL import Image, ImageChops, ImageGrab
 from pywinauto import Desktop
 
+warnings.filterwarnings("ignore", category=DeprecationWarning)
 user32 = ctypes.windll.user32
 ctypes.windll.shcore.SetProcessDpiAwareness(2)
 HERE = pathlib.Path(__file__).parent
@@ -123,7 +125,7 @@ def asked():
     return log.read_text(encoding="utf-8").splitlines() if log.exists() else []
 
 
-def yellow_around(image, box):
+def yellow_around(image, box, scale=1):
     """圈有沒有真的包住按鈕：四個邊外面一點點，都要找得到黃色。"""
     left, top, right, bottom = box
     middle_x, middle_y = (left + right) // 2, (top + bottom) // 2
@@ -132,8 +134,9 @@ def yellow_around(image, box):
         part = image.crop((max(0, x0), max(0, y0), x1, y1))
         return sum(1 for r, g, b in part.getdata() if r > 215 and 150 < g < 215 and b < 110) >= 3
 
-    return (has(left - 14, middle_y - 2, left + 2, middle_y + 2), has(right - 2, middle_y - 2, right + 14, middle_y + 2),
-            has(middle_x - 2, top - 14, middle_x + 2, top + 2), has(middle_x - 2, bottom - 2, middle_x + 2, bottom + 14))
+    far = round(14 * scale)
+    return (has(left - far, middle_y - 2, left + 2, middle_y + 2), has(right - 2, middle_y - 2, right + far, middle_y + 2),
+            has(middle_x - 2, top - far, middle_x + 2, top + 2), has(middle_x - 2, bottom - 2, middle_x + 2, bottom + far))
 
 
 def ask(question):
@@ -244,7 +247,9 @@ subprocess.run(["taskkill", "/f", "/fi", "windowtitle eq Target"], capture_outpu
 box = show_target("top")
 ask("計時器在哪裡")
 time.sleep(3)
-check("圈在上面也準", all(yellow_around(shot("08_top"), box)))
+top = shot("08_top")
+check("圈在上面也準", all(yellow_around(top, box)), yellow_around(top, box))
+check("圈在上面時，字幕讓到下面", any(y > HIGH / 2 and h < 200 for _, y, _, h in windows()), windows())
 time.sleep(22)
 subprocess.run(["taskkill", "/f", "/fi", "windowtitle eq Target"], capture_output=True)
 
@@ -270,6 +275,13 @@ for _ in range(12):
     user32.mouse_event(0x0800, 0, 0, ctypes.c_ulong(-120).value, 0)
     time.sleep(0.05)
 time.sleep(0.8)
+shot("11_settings_wheel")
+for pane in window.descendants(control_type="Pane"):
+    try:
+        pane.iface_scroll.SetScrollPercent(-1, 100)
+    except Exception:
+        pass
+time.sleep(0.8)
 shot("11_settings_bottom")
 startup = window.child_window(auto_id="Startup")
 startup.click_input()
@@ -292,6 +304,25 @@ for _ in range(12):
 time.sleep(20)
 check("連問十幾次不會越來越肥", memory() < start_memory + 80, f"{start_memory} → {memory()} MB")
 check("連問之後收得乾淨", windows() == [], windows())
+
+# 筆電常見的 150% 顯示比例，而且是用到一半才改
+user32.SystemParametersInfoW(0x009F, 2, None, 1)
+time.sleep(4)
+print("顯示比例", user32.GetDpiForSystem(), [window for window in windows()])
+box = show_target("middle")
+ask("計時器在哪裡")
+time.sleep(3.5)
+big = shot("12b_scaled")
+check("150% 時圈也準", all(yellow_around(big, box, 1.5)), yellow_around(big, box, 1.5))
+time.sleep(2)
+open_app()
+shot("12c_scaled_settings")
+bounds = windows()
+check("150% 時設定畫面放得下", any(w > 700 and y >= 0 and y + h <= HIGH for _, y, w, h in bounds), bounds)
+Desktop(backend="uia").window(title="游標助教", control_type="Window").close()
+subprocess.run(["taskkill", "/f", "/fi", "windowtitle eq Target"], capture_output=True)
+user32.SystemParametersInfoW(0x009F, 0, None, 1)
+time.sleep(24)
 
 # 模型沒開
 server.kill()

@@ -46,7 +46,8 @@ internal sealed class BuddyWindow : FloatingWindow
     /// <summary>飛到要指的東西旁邊，停在那裡。</summary>
     public void FlyTo(Rect target)
     {
-        var goal = new Point(target.Right * display.Scale + display.Bounds.Left + Radius * .4 * display.Scale, (target.Top + target.Height / 2 + Radius * .5) * display.Scale + display.Bounds.Top);
+        // 停在右邊外面一點點，不要壓到圈。
+        var goal = new Point(target.Right * display.Scale + display.Bounds.Left + Radius * 1.3 * display.Scale, (target.Top + target.Height / 2 + Radius * .5) * display.Scale + display.Bounds.Top);
         flight = (position, goal, DateTime.UtcNow);
         timer.Start();
     }

@@ -25,6 +25,7 @@ internal static class Native
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern nint SetWindowLong(nint window, int index, nint value);
     [DllImport("user32.dll", SetLastError = true)] private static extern bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
     [DllImport("dwmapi.dll")] public static extern int DwmFlush();
+    [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(nint window, int attribute, ref int value, int size);
     [DllImport("user32.dll", SetLastError = true)] public static extern bool RegisterHotKey(nint window, int id, uint modifiers, uint key);
     [DllImport("user32.dll")] public static extern bool UnregisterHotKey(nint window, int id);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern int RegisterApplicationRestart(string arguments, int flags);
@@ -43,6 +44,13 @@ internal static class Native
         SetWindowPos(window, -1, x, y, width, height, DoNotActivate | DoNotReorderOwner);
         // 換到顯示比例不同的螢幕時，系統會自己改大小，再放一次才會準。
         SetWindowPos(window, -1, x, y, width, height, DoNotActivate | DoNotReorderOwner);
+    }
+
+    /// <summary>Windows 10 的標題列預設是白的。</summary>
+    public static void UseDarkTitleBar(nint window)
+    {
+        var isDark = 1;
+        _ = DwmSetWindowAttribute(window, 20, ref isDark, sizeof(int));
     }
 
     public static void Move(nint window, int x, int y) => SetWindowPos(window, -1, x, y, 0, 0, DoNotResize | DoNotActivate | DoNotReorderOwner);
