@@ -14,11 +14,8 @@ stuck() { adb shell "ls /data/anr 2> /dev/null" | grep -c anr_; }
 
 python3 "$HERE/server.py" "$OUT" & SERVER=$!
 trap 'kill $SERVER' EXIT
-adb root > /dev/null; sleep 3; adb wait-for-device
-adb shell "setprop persist.sys.locale zh-TW; stop; sleep 2; start"; sleep 5
-adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && adb shell pm path android > /dev/null 2>&1; do sleep 3; done; sleep 45
-# 中文輸入法會把測試打的英文變成注音，先關掉。
-adb shell ime list -s | tr -d '\r' | while read -r ime; do adb shell ime disable "$ime" < /dev/null > /dev/null; done
+# 測試機用英文，不然注音輸入法會把測試打的英文變成注音。
+adb root > /dev/null; sleep 3; adb wait-for-device; sleep 20
 adb shell settings put system screen_off_timeout 1800000; adb shell input keyevent 82
 adb install -r "$APK"
 adb shell pm grant $APP android.permission.RECORD_AUDIO
