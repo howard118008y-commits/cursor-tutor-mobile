@@ -98,7 +98,7 @@ nonisolated enum LLMFormat {
         let detail = error?["message"] as? String ?? ""
         let kind = "\(error?["type"] ?? "") \(error?["code"] ?? "") \(detail)".lowercased()
         func has(_ words: String...) -> Bool { words.contains { kind.contains($0) } }
-        if code == 401 || has("authentication", "invalid_api_key", "api key not valid") { return "鑰匙不對或過期了，請重新貼一次。" }
+        if code == 401 || has("authentication", "invalid_api_key", "api key not valid", "valid api key") { return "鑰匙不對或過期了，請重新貼一次。" }
         if code == 402 || has("quota", "credit", "billing") { return "這個帳號的額度用完了，請到廠商的網站儲值。" }
         if code == 403 { return "這把鑰匙沒有權限用這個模型。" }
         if code == 404 || has("model_not_found") { return "找不到這個模型，請到設定換一個。" }

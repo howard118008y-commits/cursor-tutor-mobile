@@ -116,7 +116,7 @@ public static class LlmFormat
         var detail = Text(error?["message"]) ?? "";
         var kind = $"{Text(error?["type"])} {Text(error?["code"])} {detail}".ToLowerInvariant();
         bool Says(params string[] words) => words.Any(word => kind.Contains(word, StringComparison.Ordinal));
-        if (code == 401 || Says("authentication", "invalid_api_key", "api key not valid")) return "鑰匙不對或過期了，請重新貼一次。";
+        if (code == 401 || Says("authentication", "invalid_api_key", "api key not valid", "valid api key")) return "鑰匙不對或過期了，請重新貼一次。";
         if (code == 402 || Says("quota", "credit", "billing")) return "這個帳號的額度用完了，請到廠商的網站儲值。";
         if (code == 403) return "這把鑰匙沒有權限用這個模型。";
         if (code == 404 || Says("model_not_found")) return "找不到這個模型，請到設定換一個。";

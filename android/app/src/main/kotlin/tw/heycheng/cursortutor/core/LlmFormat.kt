@@ -111,7 +111,7 @@ object LlmFormat {
         val detail = error?.optString("message").orEmpty()
         val kind = "${error?.optString("type")} ${error?.optString("code")} $detail".lowercase()
         return when {
-            code == 401 || "authentication" in kind || "invalid_api_key" in kind || "api key not valid" in kind -> "鑰匙不對或過期了，請重新貼一次。"
+            code == 401 || "authentication" in kind || "invalid_api_key" in kind || "api key not valid" in kind || "valid api key" in kind -> "鑰匙不對或過期了，請重新貼一次。"
             "quota" in kind || "credit" in kind || "billing" in kind || code == 402 -> "這個帳號的額度用完了，請到廠商的網站儲值。"
             code == 403 -> "這把鑰匙沒有權限用這個模型。"
             code == 404 || "model_not_found" in kind -> "找不到這個模型，請到設定換一個。"

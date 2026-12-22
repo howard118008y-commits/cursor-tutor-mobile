@@ -44,7 +44,7 @@ Check("缺什麼就說什麼", Config(Provider.Claude).Problem is null && (Confi
     && (Config(Provider.Custom, "http://192.168.0.2:11434/v1") with { Key = "" }).Problem is null && (Config(Provider.OpenRouter) with { Model = "" }).Problem == "請先選一個模型");
 Check("錯誤說成人話", LlmFormat.Describe(401, "{}") == "鑰匙不對或過期了，請重新貼一次。" && LlmFormat.Describe(429, """{"error":{"code":"insufficient_quota","message":"x"}}""").Contains("額度用完")
     && LlmFormat.Describe(429, """{"error":{"type":"rate_limit_error","message":"slow down"}}""").Contains("太快") && LlmFormat.Describe(404, "not json").Contains("換一個") && LlmFormat.Describe(529, "").Contains("在忙")
-    && LlmFormat.Describe(400, """[{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT"}}]""").Contains("鑰匙不對") && LlmFormat.Describe(400, "[]").Contains("沒有成功"));
+    && LlmFormat.Describe(400, """[{"error":{"code":400,"message":"Please pass a valid API key","status":"INVALID_ARGUMENT"}}]""").Contains("鑰匙不對") && LlmFormat.Describe(400, "[]").Contains("沒有成功"));
 Check("模型清單只留能看圖聊天的", LlmFormat.Models("""{"data":[{"id":"gpt-6.2-sol"},{"id":"gpt-image-2"},{"id":"text-embedding-3"},{"id":"gpt-6.2-astra"},{"id":"gpt-4o-transcribe"}]}""", Provider.Gpt).SequenceEqual(["gpt-6.2-sol", "gpt-6.2-astra"])
     && LlmFormat.Models("""{"data":[{"id":"models/gemini-3.8-flash"},{"id":"models/embedding-001"}]}""", Provider.Gemini).SequenceEqual(["gemini-3.8-flash"]) && LlmFormat.Models("oops", Provider.Custom).Count == 0);
 
