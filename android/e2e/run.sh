@@ -17,6 +17,8 @@ python3 "$HERE/server.py" "$OUT" & SERVER=$!
 trap 'kill $SERVER' EXIT
 # 測試機用英文，不然注音輸入法會把測試打的英文變成注音。
 adb root > /dev/null; sleep 3; adb wait-for-device; adb shell settings put global hide_error_dialogs 1; sleep 30
+# 開機時模擬手機的桌面偶爾會自己卡住，跳出視窗蓋住畫面，先關掉。
+for _ in 1 2 3 4 5; do ui tap "Close app|關閉應用程式" > /dev/null || break; echo "關掉模擬手機桌面的錯誤視窗"; sleep 8; done
 adb shell settings put system screen_off_timeout 1800000; adb shell input keyevent 82
 adb install -r "$APK"
 adb shell pm grant $APP android.permission.RECORD_AUDIO
