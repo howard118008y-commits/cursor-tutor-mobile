@@ -45,7 +45,7 @@ internal sealed class App : Application
             crash.Handled = true;
         };
         app.Startup += (_, _) => app.Begin(isHidden: arguments.Contains("--hidden"));
-        ThreadPool.RegisterWaitForSingleObject(showSettings, (_, _) => app.Dispatcher.BeginInvoke(app.OpenSettings), null, Timeout.Infinite, executeOnlyOnce: false);
+        ThreadPool.RegisterWaitForSingleObject(showSettings, (_, _) => app.Dispatcher.BeginInvoke(app.OpenSettingsByHand), null, Timeout.Infinite, executeOnlyOnce: false);
         app.Run();
         GC.KeepAlive(only);
     }
@@ -75,13 +75,20 @@ internal sealed class App : Application
         menu.Items.Add("打字問", null, (_, _) => tutor!.Type());
         menu.Items.Add("清掉畫面上的圈", null, (_, _) => tutor!.Stop());
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add("設定", null, (_, _) => OpenSettings());
+        menu.Items.Add("設定", null, (_, _) => OpenSettingsByHand());
         menu.Items.Add("看有沒有新版", null, (_, _) => Process.Start(new ProcessStartInfo(ReleasePage) { UseShellExecute = true }));
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("結束游標助教", null, (_, _) => Shutdown());
         using var picture = GetResourceStream(new Uri("/icon.ico", UriKind.Relative)).Stream;
         tray = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(picture, Forms.SystemInformation.SmallIconSize), Text = "游標助教", ContextMenuStrip = menu, Visible = true };
-        tray.MouseClick += (_, click) => { if (click.Button == Forms.MouseButtons.Left) OpenSettings(); };
+        tray.MouseClick += (_, click) => { if (click.Button == Forms.MouseButtons.Left) OpenSettingsByHand(); };
+    }
+
+    /// <summary>使用者自己打開設定時，先把畫面上的圈收乾淨。</summary>
+    private void OpenSettingsByHand()
+    {
+        tutor?.Stop();
+        OpenSettings();
     }
 
     private void OpenSettings()

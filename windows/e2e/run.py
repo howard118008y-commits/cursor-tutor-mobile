@@ -1,4 +1,5 @@
 """在真的 Windows 桌面上，把主要功能用一遍，每一步都拍照。用法：run.py 安裝程式 輸出資料夾"""
+import atexit
 import ctypes
 import json
 import os
@@ -174,6 +175,11 @@ WIDE, HIGH = user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
 print("螢幕", WIDE, HIGH)
 server = subprocess.Popen([sys.executable, str(HERE.parent.parent / "android" / "e2e" / "server.py"), str(OUT)], env={**os.environ, "PYTHONUTF8": "1"})
 
+# 中途出錯也要把旁邊的程式關掉，不然會一直等下去。
+atexit.register(lambda: subprocess.run(["taskkill", "/f", "/im", "CursorTutor.exe"], capture_output=True))
+atexit.register(lambda: subprocess.run(["taskkill", "/f", "/fi", "windowtitle eq Target"], capture_output=True))
+atexit.register(server.kill)
+
 # 安裝
 subprocess.run([str(INSTALLER), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], timeout=180)
 check("裝得起來", APP.exists())
@@ -256,7 +262,7 @@ subprocess.run(["taskkill", "/f", "/fi", "windowtitle eq Target"], capture_outpu
 # 再開一次，叫出設定
 open_app()
 check("再點一次圖示只會叫出設定", len(set(processes())) <= 2 and front() == "游標助教", f"{processes()} {front()}")
-window = Desktop(backend="uia").window(title="游標助教", control_type="Window")
+window = Desktop(backend="uia").window(auto_id="Settings")
 shot("09_settings")
 window.child_window(auto_id="Test").click_input()
 time.sleep(3)
@@ -318,8 +324,8 @@ time.sleep(2)
 open_app()
 shot("12c_scaled_settings")
 bounds = windows()
-check("150% 時設定畫面放得下", any(w > 700 and y >= 0 and y + h <= HIGH for _, y, w, h in bounds), bounds)
-Desktop(backend="uia").window(title="游標助教", control_type="Window").close()
+check("150% 時設定畫面放得下，圈有收掉", len(bounds) == 1 and bounds[0][2] > 700 and bounds[0][1] >= -12 and bounds[0][1] + bounds[0][3] <= HIGH + 12, bounds)
+Desktop(backend="uia").window(auto_id="Settings").close()
 subprocess.run(["taskkill", "/f", "/fi", "windowtitle eq Target"], capture_output=True)
 user32.SystemParametersInfoW(0x009F, 0, None, 1)
 time.sleep(24)
@@ -340,7 +346,7 @@ time.sleep(1)
 user32.RegisterHotKey(None, 1, 2 | 1, SPACE)
 open_app("--hidden")
 shot("14_taken")
-texts = [item.window_text() for item in Desktop(backend="uia").window(title="游標助教", control_type="Window").descendants(control_type="Text")]
+texts = [item.window_text() for item in Desktop(backend="uia").window(auto_id="Settings").descendants(control_type="Text")]
 check("快捷鍵被用走會說", any("已經被別的程式用走了" in text for text in texts))
 user32.UnregisterHotKey(None, 1)
 

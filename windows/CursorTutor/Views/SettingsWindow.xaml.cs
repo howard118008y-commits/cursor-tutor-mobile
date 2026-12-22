@@ -26,8 +26,6 @@ public partial class SettingsWindow : Window
     public SettingsWindow(Settings settings)
     {
         InitializeComponent();
-        // 小螢幕、顯示比例放大的筆電，視窗不要比螢幕還高。
-        Height = Math.Min(Height, SystemParameters.WorkArea.Height - 16);
         this.settings = settings;
         provider = settings.Provider;
         foreach (var item in Provider.All)
@@ -68,7 +66,12 @@ public partial class SettingsWindow : Window
     protected override void OnSourceInitialized(EventArgs details)
     {
         base.OnSourceInitialized(details);
-        Native.UseDarkTitleBar(new System.Windows.Interop.WindowInteropHelper(this).Handle);
+        var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        Native.UseDarkTitleBar(handle);
+        // 放在滑鼠所在的螢幕中間。小螢幕、顯示比例放大的筆電，視窗不要比螢幕還高。
+        var (_, _, work, scale) = Native.MonitorUnderCursor();
+        int width = Math.Min((int)(600 * scale), work.Width), height = Math.Min((int)(780 * scale), work.Height);
+        Native.Place(handle, work.Left + (work.Width - width) / 2, work.Top + (work.Height - height) / 2, width, height, staysOnTop: false);
     }
 
     protected override void OnClosing(System.ComponentModel.CancelEventArgs details)

@@ -38,12 +38,13 @@ internal static class Native
     public static void MakeFloating(nint window, bool letsClicksThrough) =>
         SetWindowLong(window, ExtendedStyle, GetWindowLong(window, ExtendedStyle) | ToolWindow | NoActivate | (letsClicksThrough ? Transparent : 0));
 
-    /// <summary>用螢幕的實際像素放視窗，永遠在最上面。</summary>
-    public static void Place(nint window, int x, int y, int width, int height)
+    /// <summary>用螢幕的實際像素放視窗。<paramref name="staysOnTop"/> 時永遠在最上面。</summary>
+    public static void Place(nint window, int x, int y, int width, int height, bool staysOnTop = true)
     {
-        SetWindowPos(window, -1, x, y, width, height, DoNotActivate | DoNotReorderOwner);
+        nint order = staysOnTop ? -1 : 0;
+        SetWindowPos(window, order, x, y, width, height, DoNotActivate | DoNotReorderOwner);
         // 換到顯示比例不同的螢幕時，系統會自己改大小，再放一次才會準。
-        SetWindowPos(window, -1, x, y, width, height, DoNotActivate | DoNotReorderOwner);
+        SetWindowPos(window, order, x, y, width, height, DoNotActivate | DoNotReorderOwner);
     }
 
     /// <summary>Windows 10 的標題列預設是白的。</summary>
