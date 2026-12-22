@@ -49,12 +49,15 @@ SIZE=$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); W=${SIZE%x*}; H=
 DENSITY=$(adb shell wm density | grep -oE '[0-9]+' | tail -1)
 BX=$((W - 42 * DENSITY / 160)); BY=$((H * 62 / 100 + 30 * DENSITY / 160))
 adb shell input tap $BX $BY; sleep 1; shot 10_stopped
-adb shell input tap $BX $BY; sleep 2; shot 11_listen; sleep 8; shot 12_after_listen
+adb shell input tap $BX $BY; sleep 2; shot 11_listen; sleep 10; shot 12_after_listen
+adb shell input tap $BX $BY; sleep 1
 adb shell input swipe $BX $BY $BX $BY 900; sleep 1; shot 13_menu
-ui tap 打字問; sleep 2; shot 14_ask
+adb shell input tap $((BX - 170 * DENSITY / 160)) $((BY - 48 * DENSITY / 160)); # 選單第一個：打字問
+ sleep 2; shot 14_ask
 adb shell input text hello; adb shell input keyevent 66; sleep 5; shot 15_typed; sleep 14
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; sleep 4
 say "慢慢橫的"; sleep 4; shot 16_landscape; adb shell settings put system user_rotation 0; sleep 4; shot 17_back
+check "打字也能問" "$(grep -c hello "$OUT/server.txt")" 1
 check "還活著" "$(alive)" yes
 adb shell am start -W -n $APP/.ui.MainActivity > /dev/null; sleep 2; adb shell input swipe 500 1800 500 700 300; adb shell input swipe 500 1800 500 700 300; sleep 1; ui tap 結束; sleep 3; shot 18_ended
 check "結束後服務停了" "$(adb shell dumpsys activity services $APP | grep -c 'isForeground=true')" 0

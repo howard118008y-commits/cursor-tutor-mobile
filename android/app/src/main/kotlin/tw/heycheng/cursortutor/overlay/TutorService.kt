@@ -130,6 +130,11 @@ class TutorService : Service(), Overlay.Actions {
         }
     }
 
+    /** 正在聽的時候叫出選單，代表他不想用說的了。 */
+    override fun onMenu() {
+        if (state == Overlay.State.LISTENING) stopAnswering()
+    }
+
     override fun onType(question: String) {
         stopAnswering()
         answer(question)

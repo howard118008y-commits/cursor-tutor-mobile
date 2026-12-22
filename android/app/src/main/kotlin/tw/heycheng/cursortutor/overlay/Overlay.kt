@@ -34,6 +34,7 @@ import kotlin.math.hypot
 class Overlay(private val context: Context, private val actions: Actions) {
     interface Actions {
         fun onTap()
+        fun onMenu()
         fun onType(question: String)
         fun onClear()
         fun onQuit()
@@ -134,7 +135,7 @@ class Overlay(private val context: Context, private val actions: Actions) {
         bubble.elevation = 6 * density
         bubble.isClickable = true
         bubble.setOnClickListener { actions.onTap() }
-        bubble.setOnLongClickListener { showMenu(); true }
+        bubble.setOnLongClickListener { actions.onMenu(); showMenu(); true }
         val screen = context.resources.displayMetrics
         bubbleParams.x = screen.widthPixels - dp(BUBBLE + 12)
         bubbleParams.y = (screen.heightPixels * 0.62f).toInt()

@@ -3,6 +3,8 @@ package tw.heycheng.cursortutor.voice
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -17,6 +19,7 @@ class Ears(private val context: Context) {
     }
 
     private var recognizer: SpeechRecognizer? = null
+    private val main = Handler(Looper.getMainLooper())
 
     val isAvailable: Boolean get() = SpeechRecognizer.isRecognitionAvailable(context)
 
@@ -25,15 +28,25 @@ class Ears(private val context: Context) {
         val newRecognizer = SpeechRecognizer.createSpeechRecognizer(context)
         recognizer = newRecognizer
         var heard = ""
+        // 有些手機的語音辨識會一直不回報，等太久就自己收尾，不會永遠停在「正在聽」。
+        fun giveUpAfter(milliseconds: Long) {
+            main.removeCallbacksAndMessages(null)
+            main.postDelayed({
+                if (recognizer !== newRecognizer) return@postDelayed
+                stop()
+                if (heard.isBlank()) listener.onFailed(NOTHING_HEARD) else listener.onDone(heard)
+            }, milliseconds)
+        }
+        giveUpAfter(10_000)
         newRecognizer.setRecognitionListener(object : RecognitionListener {
             override fun onPartialResults(results: Bundle?) {
-                results.text()?.let { heard = it; listener.onHearing(it) }
+                results.text()?.let { heard = it; listener.onHearing(it); giveUpAfter(4_000) }
             }
 
             override fun onResults(results: Bundle?) {
                 val text = results.text() ?: heard
                 stop()
-                if (text.isBlank()) listener.onFailed("沒聽到聲音，再點一次三角形。") else listener.onDone(text)
+                if (text.isBlank()) listener.onFailed(NOTHING_HEARD) else listener.onDone(text)
             }
 
             override fun onError(error: Int) {
@@ -45,7 +58,7 @@ class Ears(private val context: Context) {
                     when (error) {
                         SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "還沒開麥克風權限，請打開 App 按「允許」。"
                         SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "語音辨識連不上網路。"
-                        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "沒聽到聲音，再點一次三角形。"
+                        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> NOTHING_HEARD
                         else -> "這次沒聽清楚，再點一次三角形。"
                     },
                 )
@@ -72,10 +85,15 @@ class Ears(private val context: Context) {
     }
 
     fun stop() {
+        main.removeCallbacksAndMessages(null)
         recognizer?.destroy()
         recognizer = null
     }
 
     private fun Bundle?.text(): String? =
         this?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.takeIf(String::isNotBlank)
+
+    private companion object {
+        const val NOTHING_HEARD = "沒聽到聲音，再點一次三角形。"
+    }
 }
