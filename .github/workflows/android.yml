@@ -72,17 +72,16 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
         with: {name: android, path: out}
-      - env: {GH_TOKEN: "${{ github.token }}", SIGNING_KEY: "${{ secrets.ANDROID_SIGNING_KEY }}"}
+      # 現在用的是試用簽章：以後換成正式簽章時，舊的要先移除才能裝新的（CHANGELOG 有寫）。
+      - env: {GH_TOKEN: "${{ github.token }}"}
         run: |
-          # 沒有固定的簽章就不公開，不然大家以後每次更新都要重裝。
-          if [ -z "$SIGNING_KEY" ]; then echo "還沒有 Android 簽章，這次不放 Android 版"; exit 0; fi
           APK="cursor-tutor-${GITHUB_REF_NAME#v}-android.apk"
           mv out/outputs/apk/preview/app-preview.apk "$APK"
           TITLE="游標助教 $GITHUB_REF_NAME（試用）"
           # 在網頁上按發佈時，版本已經建好了，只要補上安裝檔和說明。
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "$APK" --clobber
-            gh release edit "$GITHUB_REF_NAME" --title "$TITLE" --notes-file CHANGELOG.md --prerelease
+            gh release edit "$GITHUB_REF_NAME" --title "$TITLE" --notes-file CHANGELOG.md --prerelease=false
           else
-            gh release create "$GITHUB_REF_NAME" "$APK" --title "$TITLE" --notes-file CHANGELOG.md --prerelease
+            gh release create "$GITHUB_REF_NAME" "$APK" --title "$TITLE" --notes-file CHANGELOG.md
           fi
